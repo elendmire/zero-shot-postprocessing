@@ -73,7 +73,7 @@ def main() -> None:
     rows_out = []
     # pooled EMOS is refit below (the emos rows of the predictions file are not used)
     method_label_map = {"raw_ensemble": "raw_ensemble", "tsfm3": "tsfm3"}
-    chronos_path = Path("results/chronos2_predictions.parquet")
+    chronos_path = Path("results/chronos2_context_160.parquet")
     if chronos_path.exists():
         raw = pd.concat([raw, pd.read_parquet(chronos_path)], ignore_index=True)
         method_label_map["chronos2"] = "chronos2"

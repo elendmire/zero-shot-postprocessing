@@ -1,7 +1,7 @@
 """TimesFM-3 with the ensemble spread as a second covariate.
 A check on a few instances (real, permuted and constant spread) decides whether the second channel is used; if
 so, the full evaluation runs on the instances of run_timesfm.py and is compared with mean-only TimesFM-3.
-Usage: python scripts/run_timesfm_spread_covariate.py --context-length 160 --out spread_covariate
+Usage: python scripts/run_timesfm_spread_covariate.py [--context-length 160] [--out spread_covariate]
 Output: results/spread_covariate.parquet and .json, spread_covariate_smoketest.json, spread_covariate_raw.parquet
 (per-instance quantiles; not in the repository). Scores enter numbers.tex.
 """
@@ -20,7 +20,7 @@ from zeropp.eval.results import write_result
 from zeropp.eval.scores import crps_from_quantiles
 from zeropp.models.tsfm_timesfm import TimesFM3
 
-CONTEXT_LENGTH = 40
+CONTEXT_LENGTH = 160  # six-hourly steps (40 days), as in predictions_main
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 RAW_RESULTS_PATH = Path("results/predictions_main.parquet")
 SMOKETEST_PATH = Path("results/spread_covariate_smoketest.json")

@@ -1,9 +1,11 @@
 """Chronos-2 zero-shot forecasts on the test set.
 Same instances as run_timesfm.py: per station and issue time the last CONTEXT_LENGTH observations are the
 context and the ensemble mean is the covariate (past: ensemble mean at the shortest lead; future: ensemble
-mean per lead). Series are batched per pipeline call.
-Usage: python scripts/run_chronos2.py [--context-length 40] [--context-gap-steps 0] [--max-stations N] [--out PATH]
-Output: results/chronos2_predictions.parquet and .json (the parquet is not in the repository).
+mean per lead). Series are batched per pipeline call. The default of 160 six-hourly steps (40 days) is the main
+configuration of the paper.
+Usage: python scripts/run_chronos2.py [--context-length 160] [--context-gap-steps 0] [--max-stations N] [--out PATH]
+Output: results/<name>.parquet and .json (the parquet is not in the repository); the default name states the
+configuration: chronos2_context_<N> or gap24_chronos2.
 """
 import argparse
 import time
@@ -16,9 +18,9 @@ import torch
 from zeropp.config import load_experiment_config
 from zeropp.data.splits import load_test
 from zeropp.eval.results import write_result
-from zeropp.models.tsfm_chronos import DEFAULT_MODEL_ID, Chronos2
+from zeropp.models.tsfm_chronos import DEFAULT_MODEL_ID, DEFAULT_REVISION, Chronos2
 
-CONTEXT_LENGTH = 40
+CONTEXT_LENGTH = 160  # six-hourly steps (40 days)
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 CHUNK = 512  # series per pipeline call
 
@@ -29,10 +31,18 @@ def _freshest_ens_mean_lookup(station_df: pd.DataFrame) -> pd.Series:
     return freshest_rows.groupby("valid_time")["t2m_forecast"].mean()
 
 
+def default_out(context_length: int, context_gap_steps: int = 0) -> str:
+    """Output path (without suffix) that states the configuration of the run."""
+    if context_gap_steps:
+        name = f"gap{context_gap_steps * 6}_chronos2"
+        return "results/" + (name if context_length == CONTEXT_LENGTH else f"{name}_context_{context_length}")
+    return f"results/chronos2_context_{context_length}"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--max-stations", type=int, default=None)
-    ap.add_argument("--out", default="results/chronos2_predictions")
+    ap.add_argument("--out", default=None, help="output path without suffix (default: states the configuration)")
     ap.add_argument("--context-length", type=int, default=CONTEXT_LENGTH)
     ap.add_argument("--context-gap-steps", type=int, default=0,
                     help="withhold the last N six-hourly observations before issue time (context ends N steps "
@@ -135,8 +145,8 @@ def main() -> None:
     assert (np.diff(res[qcols].to_numpy(), axis=1) >= 0).all(), "quantiles not sorted"
     runtime = time.time() - t0
 
-    out_path = Path(args.out)
-    config = {"model_id": DEFAULT_MODEL_ID, "context_length": context_length,
+    out_path = Path(args.out or default_out(context_length, gap))
+    config = {"model_id": DEFAULT_MODEL_ID, "model_revision": DEFAULT_REVISION, "context_length": context_length,
               "quantile_levels": list(quantile_levels), "device": DEVICE,
               "n_series": len(jobs), "n_rows": len(res), "runtime_s": runtime,
               "max_stations": args.max_stations, "context_gap_steps": gap}

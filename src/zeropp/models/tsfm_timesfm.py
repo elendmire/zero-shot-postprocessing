@@ -5,6 +5,11 @@ import timesfm
 
 from zeropp.models.base import Postprocessor
 
+CHECKPOINT = "google/timesfm-3.0-pytorch"
+# Hugging Face commit of the checkpoint used in the paper; later commits change only the model card and licence
+# text. SHA-256 of model.safetensors: a7592b0a8432baee54483254e5647856911ce69e09d09a9bb65904b2d98f17da
+CHECKPOINT_REVISION = "43046b85ec22d584a13f8098c2ed39c889e129c2"
+
 DEFAULT_WEIGHTS_PATH = os.environ.get(
     "ZEROPP_TIMESFM_WEIGHTS_PATH", "model_cache/timesfm-3.0-pytorch"
 )
@@ -40,7 +45,7 @@ class TimesFM3(Postprocessor):
             self._model = timesfm.TimesFM3Forecaster.from_pretrained(self.weights_path, device=self.device)
 
         contexts = X["context"]
-        # Optional: when absent (e.g. scripts/02 --no-covariate) the model is
+        # Optional: when absent (run_timesfm.py --no-covariate) the model is
         # run on the target context alone (past_future_covariates=None).
         ens_means = X.get("past_future_ens_mean")
         if ens_means is None:
@@ -62,6 +67,7 @@ class TimesFM3(Postprocessor):
                 horizon=horizon,
                 past_future_covariates=covariates,
                 return_quantiles=True,
+                sort_quantiles=True,
             )
             quantiles = np.asarray(out.quantiles)
             assert quantiles.shape[-1] == len(self.quantile_levels), "quantile levels of the model and the config differ"

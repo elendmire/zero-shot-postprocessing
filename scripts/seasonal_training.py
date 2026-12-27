@@ -1,8 +1,9 @@
 """Season-matched training: how many same-season training cases EMOS needs to match the zero-shot models.
 Cases and test instances are assigned to meteorological seasons by the issue-date month. For each season, EMOS
 (pooled, local, local lead-specific) is fit on the k most recent cases of the season (pooled also on k random
-cases) and scored on the season's test instances, with raw ensemble, TimesFM-3 and Chronos-2; day-blocked
-t-tests and HAC Diebold-Mariano tests give the first k from which EMOS is significantly better.
+cases) and scored on the season's test instances, with raw ensemble, TimesFM-3 and Chronos-2. The first k from
+which EMOS is significantly better than TimesFM-3 follows from the HAC Diebold-Mariano test; day-blocked t-tests are
+stored as well.
 Output (results/): seasonal_sweep, seasonal_breakpoints, seasonal_significance, seasonal_counts.
 Used for Fig. 4 and Tables 2, 7, A2.
 """
@@ -69,9 +70,10 @@ def sample_random_k(cases: pd.DataFrame, k: int, seed: int) -> pd.DataFrame:
 
 
 def first_durable_significant_k(sig: pd.DataFrame) -> float | None:
-    """Smallest k from which EMOS is significantly better (mean diff < 0, p < ALPHA) at that and every larger k."""
+    """Smallest k from which EMOS is significantly better (mean diff < 0, HAC Diebold-Mariano p < ALPHA) at that and
+    every larger k."""
     sig = sig.sort_values("k_cases")
-    good = ((sig["block_mean_diff"] < 0) & (sig["t_pvalue"] < ALPHA)).to_numpy()
+    good = ((sig["hac_mean_diff"] < 0) & (sig["hac_dm_pvalue"] < ALPHA)).to_numpy()
     for i in range(len(good)):
         if good[i:].all():
             return float(sig["k_cases"].iloc[i])
@@ -108,7 +110,7 @@ def main() -> None:
     raw = pd.read_parquet(RAW_RESULTS_PATH)
     tsfm3 = raw[raw["method"] == "tsfm3"]
     rawens = raw[raw["method"] == "raw_ensemble"]
-    chronos_path = Path("results/chronos2_predictions.parquet")
+    chronos_path = Path("results/chronos2_context_160.parquet")
     chronos = pd.read_parquet(chronos_path) if chronos_path.exists() else None
     test = agg.merge(tsfm3[key_cols], on=key_cols, how="inner")
     assert len(test) == len(tsfm3)

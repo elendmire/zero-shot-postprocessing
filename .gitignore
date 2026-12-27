@@ -12,8 +12,8 @@ __pycache__/
 /model_cache/
 
 # Per-instance prediction files (large; archived with the Zenodo release)
-results/predictions_main.*
-results/chronos2_predictions.parquet
+results/predictions_main.parquet
+results/instance_crps_emos.parquet
 results/timesfm_context_*.parquet
 results/timesfm_nocov_context_*.parquet
 results/chronos2_context_*.parquet

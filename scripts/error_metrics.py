@@ -1,6 +1,6 @@
 """Errors of the predictive median and probabilistic scores of all methods, overall and by season.
 
-For raw ensemble, TimesFM-3 (from predictions_main.parquet), pooled and local EMOS, DRN and the two
+For raw ensemble, TimesFM-3 (from predictions_main.parquet), pooled and local EMOS, DRN (mean of three seeds) and the two
 variance-inflation baselines (fit on the full reforecast archive), computes bias, MAE and RMSE of the median
 and CRPS, qwCRPS, 80 % coverage and width on the matched test instances, for all seasons together and per
 meteorological season (issue-date month). Also writes the station metadata used for Fig. 1 and Table 2.
@@ -80,10 +80,10 @@ def main() -> None:
     assert covered.all()
     preds["emos_local"] = local
     print("fitting DRN ...")
-    drn = DRN(quantile_levels=quantile_levels, seed=config.data_size_sweep_seeds[0]).fit(
-        full_train[["station_id", "year_idx", "time_idx", "ens_mean", "ens_var", "t2m_obs"]]
-    )
-    preds["drn"] = drn.predict_quantiles({**test_X, "station_id": station_ids})
+    drn_seeds = config.data_size_sweep_seeds[:3]
+    drn_train = full_train[["station_id", "year_idx", "time_idx", "ens_mean", "ens_var", "t2m_obs"]]
+    preds["drn"] = [DRN(quantile_levels=quantile_levels, seed=seed).fit(drn_train)
+                    .predict_quantiles({**test_X, "station_id": station_ids}) for seed in drn_seeds]
     vi = VarianceInflationBaseline(quantile_levels=quantile_levels).fit(full_train[["ens_mean", "ens_var", "t2m_obs"]])
     preds["var_inflation_trainfit"] = vi.predict_quantiles(test_X)
     preds["var_inflation_fixed"] = VarianceInflationBaseline.from_fixed_multiplier(
@@ -94,14 +94,15 @@ def main() -> None:
     for season in ["all"] + seasonal.SEASONS:
         mask = np.ones(len(test), dtype=bool) if season == "all" else (test["season"] == season).to_numpy()
         for name, p in preds.items():
-            rows.append({
-                "season": season, "method": name, "n_instances": int(mask.sum()),
-                **point_errors(y[mask], p[mask], quantile_levels),
-                **sweep.compute_metrics(y[mask], p[mask], quantile_levels),
-            })
+            # a list holds one forecast per seed; the scores are averaged over the seeds
+            scores = [{**point_errors(y[mask], q[mask], quantile_levels),
+                       **sweep.compute_metrics(y[mask], q[mask], quantile_levels)}
+                      for q in (p if isinstance(p, list) else [p])]
+            rows.append({"season": season, "method": name, "n_instances": int(mask.sum()),
+                         **{k: float(np.mean([s[k] for s in scores])) for k in scores[0]}})
     out = pd.DataFrame(rows)
     print(out.to_string())
-    cfg = {"quantile_levels": quantile_levels, "point_forecast": "q0.5",
+    cfg = {"quantile_levels": quantile_levels, "point_forecast": "q0.5", "drn_seeds": drn_seeds,
            "lambda_clim": sweep.LAMBDA_CLIM, "var_inflation_trainfit_multiplier": vi.multiplier}
     write_result(out, name="error_metrics", model_version="error-metrics", config=cfg)
     write_result(meta, name="station_metadata", model_version="station-metadata", config={})

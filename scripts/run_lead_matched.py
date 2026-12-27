@@ -4,6 +4,7 @@ ensemble mean of the forecast issued on d for lead l). At issue day t the contex
 (d <= t - floor(l/24) - 1) with their covariates, the horizon is up to t, and only the step at t is scored
 (zeropp.data.perlead). Only instances of the common set (timesfm_context_640) are run.
 Usage: python scripts/run_lead_matched.py --model {tsfm3,chronos2} [--window 40] [--issue-stride 1] [--spread]
+       [--oracle-covariate]
 Output: results/lead_matched_<model>_w<window>.parquet (not in the repository).
 """
 import argparse
@@ -37,7 +38,7 @@ def load_agg() -> pd.DataFrame:
     return g
 
 
-def build_jobs(agg, common, window, stride, spread, max_stations):
+def build_jobs(agg, common, window, stride, spread, max_stations, oracle=False):
     common_keys = set(zip(common.station_id, common.valid_time, common.step_hours))
     jobs = []
     stations = sorted(agg.station_id.unique())[:max_stations]
@@ -46,6 +47,8 @@ def build_jobs(agg, common, window, stride, spread, max_stations):
         g = g.assign(day=g.issue_time.dt.floor("D")).drop_duplicates("day").sort_values("day")
         cal, y, x, sd = daily_arrays(g.day.to_numpy().astype("datetime64[D]"), g.obs.to_numpy(),
                                      g.ens_mean.to_numpy(), np.sqrt(g.ens_var.to_numpy()))
+        if oracle:  # control: the covariate is the target itself, in the context and in the horizon
+            x = y
         vt = (cal.astype("datetime64[ns]") + np.timedelta64(int(lead * 3600), "s"))
         keep = np.array([(sid, pd.Timestamp(v), lead) in common_keys for v in vt])
         idx = np.where(keep)[0]
@@ -119,6 +122,8 @@ def main():
     ap.add_argument("--window", type=int, default=40)
     ap.add_argument("--issue-stride", type=int, default=1)
     ap.add_argument("--spread", action="store_true")
+    ap.add_argument("--oracle-covariate", action="store_true",
+                    help="control run: use the observation itself as covariate")
     ap.add_argument("--max-stations", type=int, default=None)
     ap.add_argument("--batch-size", type=int, default=256)
     ap.add_argument("--out", default=None)
@@ -127,7 +132,8 @@ def main():
     agg = load_agg()
     common = pd.read_parquet(COMMON, columns=["station_id", "valid_time", "step_hours"])
     t0 = time.time()
-    jobs, n_common = build_jobs(agg, common, a.window, a.issue_stride, a.spread, a.max_stations)
+    jobs, n_common = build_jobs(agg, common, a.window, a.issue_stride, a.spread, a.max_stations,
+                                a.oracle_covariate)
     print(f"{len(jobs)} series (common set {n_common}); {DEVICE}", flush=True)
     if a.model == "tsfm3":
         preds = run_tsfm3(jobs, levels, a.batch_size)
@@ -142,8 +148,9 @@ def main():
     res.insert(0, "valid_time", [j["valid_time"] for j in jobs])
     res.insert(0, "station_id", [j["station"] for j in jobs])
     res.insert(0, "method", f"{a.model}_perlead")
-    name = a.out or f"lead_matched_{a.model}_w{a.window}"
-    cfg = {"window": a.window, "issue_stride": a.issue_stride, "spread": a.spread, "device": DEVICE,
+    name = a.out or f"lead_matched_{a.model}_w{a.window}{'_oracle' if a.oracle_covariate else ''}"
+    cfg = {"window": a.window, "issue_stride": a.issue_stride, "spread": a.spread,
+           "oracle_covariate": a.oracle_covariate, "device": DEVICE,
            "n_rows": len(res), "n_common": n_common,
            "coverage_of_common_set": len(res) / n_common, "runtime_s": time.time() - t0}
     write_result(res, name=name, model_version=a.model, config=cfg, out_dir="results")

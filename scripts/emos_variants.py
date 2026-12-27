@@ -4,7 +4,10 @@ is tested against TimesFM-3 and Chronos-2 with a HAC Diebold-Mariano test. Parts
 sweep (archive subsets of k cases, four EMOS variants), loso, rolling_all (four rolling variants), and the
 earlier rolling and rolling_local_lead.
 Output (results/): emos_variants, rolling_emos (rolling_all), rolling_emos_basic and rolling_emos_local_lead
-(other rolling parts), lead_time_curves. Supports Figs. 2, 3, 5, 6 and Tables 4, 6, A1.
+(other rolling parts), lead_time_curves, and instance_crps_emos (per-instance CRPS of the full-archive, LOSO and
+single-rule rolling variants, not in the repository; input of significance_tests.py). Run all parts of the paper in one
+call (--parts sweep,loso,rolling_all): lead_time_curves and instance_crps_emos hold the variants of the last call only.
+Supports Figs. 2, 3, 5, 6 and Tables 4, 6, A1.
 """
 import argparse
 import multiprocessing as mp
@@ -29,7 +32,7 @@ REFORECAST_OBS_PATH = "data/raw/germany_reforecasts_observations_t2m.nc"
 FORECAST_PATH = "data/raw/germany_ensemble_forecasts_t2m.nc"
 FORECAST_OBS_PATH = "data/raw/germany_forecasts_observations_t2m.nc"
 RAW_RESULTS_PATH = "results/predictions_main.parquet"
-CHRONOS_PATH = "results/chronos2_predictions.parquet"
+CHRONOS_PATH = "results/chronos2_context_160.parquet"
 
 K_GRID = [1, 2, 3, 5, 7, 17, 50, 204, 611]  # training cases
 ROLLING_WINDOWS_DAYS = [2, 3, 5, 7, 10, 14, 30, 40, 160]
@@ -346,6 +349,13 @@ def main() -> None:
         print(f"common-set reference {ref_name}: n={mask.sum()}, crps={COMMON_REFS[ref_name][1].mean():.4f}", flush=True)
 
     rows, lead_rows = [], []
+    instance_crps = {}
+
+    def keep_crps(name, q):
+        c = np.full(len(y), np.nan, dtype=np.float32)
+        ok = ~np.isnan(q[:, 0])
+        c[ok] = crps_from_quantiles(y[ok].reshape(-1, 1), q[ok][:, None, :], levels).ravel()
+        instance_crps[name] = c
 
     def add_lead_curve(method, q, ok):
         c = crps_from_quantiles(y[ok].reshape(-1, 1), q[ok][:, None, :], levels).ravel()
@@ -374,6 +384,7 @@ def main() -> None:
                   f"dm_p={res.get('vs_tsfm3_dm_pvalue', float('nan')):.3g}", flush=True)
             if k == n_cases and ok.any():
                 add_lead_curve(method, q, ok)
+                keep_crps(method, q)
 
     if "loso" in parts:
         _SHARED.update(train=train, test=test, levels=levels)
@@ -386,6 +397,7 @@ def main() -> None:
             res, _, ok = scores(y, preds[ls], levels, vt, step, tsfm_crps, sweep, chronos_crps)
             rows.append({"method": name, "arm": "full_other_stations", "k_cases": n_cases, **res})
             add_lead_curve(name, preds[ls], ok)
+            keep_crps(name, preds[ls])
             print(f"{name}: crps={res['crps']:.4f}", flush=True)
 
     sweep_df = pd.DataFrame(rows)
@@ -432,6 +444,8 @@ def main() -> None:
             roll_rows.append({"method": v, "window_days": w, **res})
             if w in (10, 40):
                 add_lead_curve(f"{v}_w{w}", q, ok)
+            if v == "rolling_emos_local_adaptive":
+                keep_crps(f"{v}_w{w}", q)
             print(f"W={w} {v}: crps={res['crps']:.4f}", flush=True)
         write_result(pd.DataFrame(roll_rows).sort_values(["method", "window_days"]), name="rolling_emos",
                      model_version="rolling-emos",
@@ -468,6 +482,9 @@ def main() -> None:
                              "verified_pairs_only": True})
     write_result(pd.DataFrame(lead_rows), name="lead_time_curves", model_version="lead-time-curves",
                  config={"note": "CRPS per lead time on the matched set"})
+    if instance_crps:
+        write_result(pd.concat([test[KEY], pd.DataFrame(instance_crps)], axis=1), name="instance_crps_emos",
+                     model_version="instance-crps-emos", config={"methods": list(instance_crps)})
 
 
 if __name__ == "__main__":

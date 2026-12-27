@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from zeropp.config import load_experiment_config
+from zeropp.eval.results import write_result
 from zeropp.eval.scores import crps_from_quantiles
 
 KEY = ["station_id", "valid_time", "step_hours"]
@@ -19,7 +20,7 @@ KEY = ["station_id", "valid_time", "step_hours"]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--main-dir", default=str(Path.home() / "zsp_m/results"))
+    ap.add_argument("--main-dir", default="results")
     ap.add_argument("--chronos-nogap", default=None)
     a = ap.parse_args()
     main_dir = Path(a.main_dir)
@@ -47,7 +48,8 @@ def main():
                                  coverage80=g.cov80.mean(), width80=g.width80.mean(), n_common_pair=len(both)))
     res = pd.DataFrame(rows)
     res["lead"] = res["lead"].astype(str)
-    res.to_parquet("results/gap_control_summary.parquet", index=False)
+    write_result(res, name="gap_control_summary", model_version="gap-control-summary",
+                 config={"context_length": 160, "context_gap_steps": 4, "common_set": "timesfm_context_640"})
     p = res.pivot_table(index=["model", "lead"], columns="variant", values="crps")
     p["delta"] = p["gap24"] - p["nogap"]
     pd.set_option("display.width", 200)

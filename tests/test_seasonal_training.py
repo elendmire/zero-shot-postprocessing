@@ -28,9 +28,9 @@ def test_sample_contiguous_k_takes_most_recent_cases():
 def test_first_durable_significant_k_requires_significance_at_all_larger_k():
     sig = pd.DataFrame({
         "k_cases": [1, 2, 3, 5],
-        "block_mean_diff": [-0.1, -0.1, 0.05, -0.1],
-        "t_pvalue": [0.01, 0.01, 0.01, 0.01],
+        "hac_mean_diff": [-0.1, -0.1, 0.05, -0.1],
+        "hac_dm_pvalue": [0.01, 0.01, 0.01, 0.01],
     })
     assert seasonal.first_durable_significant_k(sig) == 5
-    sig.loc[2, "block_mean_diff"] = -0.1
+    sig.loc[2, "hac_mean_diff"] = -0.1
     assert seasonal.first_durable_significant_k(sig) == 1

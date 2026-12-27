@@ -1,12 +1,15 @@
 """Write a result table as parquet with a JSON sidecar.
 
 The sidecar records the model version, the configuration and its hash, the git commit, whether the working
-tree was modified, a hash of the source files (src/, scripts/, configs/) and the time of writing.
+tree was modified (null if git is not available, as on the compute nodes), a hash of the source files (src/,
+scripts/, configs/), the package versions and the time of writing.
 """
 import hashlib
 import json
+import platform
 import subprocess
 from datetime import datetime, timezone
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import pandas as pd
@@ -14,6 +17,7 @@ import pandas as pd
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 _SOURCE_TREE_DIRS = ("src", "scripts", "configs")
+_PACKAGES = ("numpy", "pandas", "scipy", "xarray", "pyarrow", "torch", "timesfm", "chronos-forecasting")
 
 
 def _git_sha() -> str:
@@ -73,6 +77,16 @@ def _source_tree_sha256() -> str:
     return hasher.hexdigest()
 
 
+def _package_versions() -> dict:
+    out = {"python": platform.python_version()}
+    for name in _PACKAGES:
+        try:
+            out[name] = version(name)
+        except PackageNotFoundError:
+            continue
+    return out
+
+
 def _config_hash(config: dict) -> str:
     canonical = json.dumps(config, sort_keys=True, default=str)
     return hashlib.sha256(canonical.encode()).hexdigest()[:16]
@@ -93,6 +107,7 @@ def write_result(
         "git_sha": _git_sha(),
         "git_dirty": _git_dirty(),
         "source_tree_sha256": _source_tree_sha256(),
+        "packages": _package_versions(),
         "written_at": datetime.now(timezone.utc).isoformat(),
     }
     (out_path / f"{name}.json").write_text(json.dumps(meta, indent=2, default=str))

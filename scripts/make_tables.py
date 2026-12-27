@@ -94,7 +94,6 @@ def main():
     meta = load("station_metadata")
     used = meta[meta["used_in_study"]]
     counts = load("seasonal_counts").set_index("season")
-    ctx = int(re.search(r"^CONTEXT_LENGTH = (\d+)", (ROOT / "scripts" / "run_timesfm.py").read_text(), re.M).group(1))
     M("EuppbenchVersion", data_cfg["euppbench_version"])
     M("NStations", used.shape[0])
     M("NStationsArchive", meta.shape[0])
@@ -118,8 +117,6 @@ def main():
     M("TrainEnsembleMembers", 11)
     M("TestEnsembleMembers", 51)
     M("TestYearRange", "2017--2018")
-    M("TimesfmContextLength", ctx)
-    M("TimesfmContextDays", ctx * 6 // 24)
     M("StationLatMin", f(used["latitude"].min(), 1))
     M("StationLatMax", f(used["latitude"].max(), 1))
     M("StationLonMin", f(used["longitude"].min(), 1))
@@ -129,7 +126,7 @@ def main():
     M("StationAltMedian", int(round(used["altitude_m"].median())))
     M("StationHighestName", used.loc[used["altitude_m"].idxmax(), "station_name"])
     M("NStationsAboveFiveHundred", int((used["altitude_m"] > 500).sum()))
-    chron = sidecar("chronos2_predictions")
+    chron = sidecar("chronos2_context_160")
     M("ChronosCheckpoint", "\\texttt{" + chron["config"]["model_id"] + "}")
     M("ChronosPackageVersion", re.search(r"chronos-forecasting ([0-9.]+)", chron["model_version"]).group(1))
     seas_cfg = sidecar("seasonal_breakpoints")["config"]
@@ -507,6 +504,7 @@ def main():
 
     # per-lead (lead-matched) zero-shot experiment
     pl = load("lead_matched_summary")
+    pl = pl[~pl["set"].str.contains("oracle")]
     for w in (40, 160):
         sub = pl[pl["window"] == w].set_index("run")
         M(f"PerleadTsfm{wk[w]}", f(sub.loc[f"tsfm3_perlead_w{w}", "crps"], 3))

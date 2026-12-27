@@ -3,6 +3,8 @@ import numpy as np
 from zeropp.models.base import Postprocessor
 
 DEFAULT_MODEL_ID = "amazon/chronos-2"
+# Hugging Face commit of the checkpoint used in the paper
+DEFAULT_REVISION = "29ec3766d36d6f73f0696f85560a422f50e8498c"
 
 
 class Chronos2(Postprocessor):
@@ -23,11 +25,13 @@ class Chronos2(Postprocessor):
         self,
         quantile_levels: list[float],
         model_id: str = DEFAULT_MODEL_ID,
+        revision: str | None = DEFAULT_REVISION,
         device: str = "cpu",
         batch_size: int = 256,
     ):
         self.quantile_levels = quantile_levels
         self.model_id = model_id
+        self.revision = revision
         self.device = device
         self.batch_size = batch_size
         self._pipeline = None
@@ -39,7 +43,8 @@ class Chronos2(Postprocessor):
         if self._pipeline is None:
             from chronos import Chronos2Pipeline
 
-            self._pipeline = Chronos2Pipeline.from_pretrained(self.model_id, device_map=self.device)
+            self._pipeline = Chronos2Pipeline.from_pretrained(
+                self.model_id, revision=self.revision, device_map=self.device)
         return self._pipeline
 
     def predict_quantiles(self, X: dict) -> np.ndarray:
