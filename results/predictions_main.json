@@ -1,0 +1,44 @@
+{
+  "model_version": "main-predictions",
+  "config": {
+    "context_length": 160,
+    "common_set": "timesfm_context_640",
+    "n_instances": 583450,
+    "quantile_levels": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "crps": {
+      "raw_ensemble": 1.32088727195967,
+      "tsfm3": 1.059065924423231,
+      "chronos2": 1.077841603488613
+    },
+    "inputs_sha256": {
+      "timesfm_context_160.parquet": "e5ef6e218d665e3729f85d345c1023520825907880292e02d9ae8da85ce1c492",
+      "timesfm_context_640.parquet": "9af4f92226e7a629041354d5144396362533abe8d1b8c135462a971db2b16052",
+      "chronos2_context_160.parquet": "b48074ab4c43e78d780301d93fffc9d9fcda20d2cdd2839bdbcdb988fb736efd"
+    }
+  },
+  "config_hash": "ad7257cc4e241b3f",
+  "git_sha": "f0e02ec28023c68f4963dfafb8f21bfa89b82ae4",
+  "git_dirty": null,
+  "source_tree_sha256": "74e2ad312101cae3c5005c20fa65eb5f87bace4dbe68dbc247158a080f0a2ec4",
+  "packages": {
+    "python": "3.11.16",
+    "numpy": "2.4.6",
+    "pandas": "3.0.5",
+    "scipy": "1.17.1",
+    "xarray": "2026.7.0",
+    "pyarrow": "25.0.1",
+    "torch": "2.5.1+cu121",
+    "timesfm": "3.0.1"
+  },
+  "written_at": "2026-12-27T20:09:54.352027+00:00"
+}

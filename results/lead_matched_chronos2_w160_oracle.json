@@ -1,0 +1,29 @@
+{
+  "model_version": "chronos2",
+  "config": {
+    "window": 160,
+    "issue_stride": 1,
+    "spread": false,
+    "oracle_covariate": true,
+    "device": "cuda",
+    "n_rows": 494680,
+    "n_common": 583450,
+    "coverage_of_common_set": 0.84785328648556,
+    "runtime_s": 292.9145426750183
+  },
+  "config_hash": "81eee8e5c993d3dd",
+  "git_sha": "f0e02ec28023c68f4963dfafb8f21bfa89b82ae4",
+  "git_dirty": true,
+  "source_tree_sha256": "74e2ad312101cae3c5005c20fa65eb5f87bace4dbe68dbc247158a080f0a2ec4",
+  "packages": {
+    "python": "3.11.16",
+    "numpy": "2.4.6",
+    "pandas": "3.0.6",
+    "scipy": "1.17.1",
+    "xarray": "2026.9.0",
+    "pyarrow": "25.0.1",
+    "torch": "2.6.0+cu124",
+    "chronos-forecasting": "2.3.2"
+  },
+  "written_at": "2026-12-27T20:43:40.495849+00:00"
+}

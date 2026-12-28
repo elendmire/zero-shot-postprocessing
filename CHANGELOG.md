@@ -19,6 +19,10 @@ Reproducibility fixes.
 - `gap_control_summary.py` reads `results/` by default.
 - The checkpoints of TimesFM-3 and Chronos-2 are given with their Hugging Face commits.
 - Every result file has a JSON sidecar, which now also records the package versions.
+- All result files were recomputed with this version. The values equal those of v2.0.0 except the DRN rows of
+  `error_metrics` and three entries of `seasonal_breakpoints` (both described above); fit times differ.
+- `make_tables.py` writes the test results quoted in the text, states what the gap control and the oracle covariate
+  show in numbers, and gives the median altitude of all 51 stations.
 - Corrected the DOI of the EUPPBench station data (10.5281/zenodo.7708362).
 
 ## v2.0.0

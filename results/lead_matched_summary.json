@@ -1,0 +1,24 @@
+{
+  "model_version": "lead-matched-summary",
+  "config": {
+    "windows": [
+      40,
+      160
+    ]
+  },
+  "config_hash": "8781cb57c93e224b",
+  "git_sha": "f0e02ec28023c68f4963dfafb8f21bfa89b82ae4",
+  "git_dirty": null,
+  "source_tree_sha256": "74e2ad312101cae3c5005c20fa65eb5f87bace4dbe68dbc247158a080f0a2ec4",
+  "packages": {
+    "python": "3.11.16",
+    "numpy": "2.4.6",
+    "pandas": "3.0.5",
+    "scipy": "1.17.1",
+    "xarray": "2026.7.0",
+    "pyarrow": "25.0.1",
+    "torch": "2.5.1+cu121",
+    "timesfm": "3.0.1"
+  },
+  "written_at": "2026-12-27T20:47:00.959667+00:00"
+}

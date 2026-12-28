@@ -1,0 +1,41 @@
+{
+  "model_version": "short-context-summary",
+  "config": {
+    "runs": {
+      "timesfm3_cov_4": "timesfm_context_4",
+      "timesfm3_cov_8": "timesfm_context_8",
+      "timesfm3_cov_16": "timesfm_context_16",
+      "timesfm3_cov_32": "timesfm_context_32",
+      "timesfm3_cov_40": "timesfm_context_40",
+      "timesfm3_cov_160": "timesfm_context_160",
+      "timesfm3_cov_640": "timesfm_context_640",
+      "timesfm3_nocov_4": "timesfm_nocov_context_4",
+      "timesfm3_nocov_8": "timesfm_nocov_context_8",
+      "timesfm3_nocov_16": "timesfm_nocov_context_16",
+      "timesfm3_nocov_32": "timesfm_nocov_context_32",
+      "timesfm3_nocov_40": "timesfm_nocov_context_40",
+      "chronos2_8": "chronos2_context_8",
+      "chronos2_16": "chronos2_context_16",
+      "chronos2_28": "chronos2_context_28",
+      "chronos2_40": "chronos2_context_40",
+      "chronos2_160": "chronos2_context_160",
+      "chronos2_640": "chronos2_context_640"
+    },
+    "n_common_instances": 583450
+  },
+  "config_hash": "2a28029f5a40fa04",
+  "git_sha": "f0e02ec28023c68f4963dfafb8f21bfa89b82ae4",
+  "git_dirty": null,
+  "source_tree_sha256": "74e2ad312101cae3c5005c20fa65eb5f87bace4dbe68dbc247158a080f0a2ec4",
+  "packages": {
+    "python": "3.11.16",
+    "numpy": "2.4.6",
+    "pandas": "3.0.5",
+    "scipy": "1.17.1",
+    "xarray": "2026.7.0",
+    "pyarrow": "25.0.1",
+    "torch": "2.5.1+cu121",
+    "timesfm": "3.0.1"
+  },
+  "written_at": "2026-12-27T20:10:48.380220+00:00"
+}

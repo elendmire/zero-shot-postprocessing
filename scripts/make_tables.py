@@ -123,7 +123,7 @@ def main():
     M("StationLonMax", f(used["longitude"].max(), 1))
     M("StationAltMin", int(round(used["altitude_m"].min())))
     M("StationAltMax", int(round(used["altitude_m"].max())))
-    M("StationAltMedian", int(round(used["altitude_m"].median())))
+    M("StationAltMedian", int(round(meta["altitude_m"].median())))
     M("StationHighestName", used.loc[used["altitude_m"].idxmax(), "station_name"])
     M("NStationsAboveFiveHundred", int((used["altitude_m"] > 500).sum()))
     chron = sidecar("chronos2_context_160")
@@ -177,25 +177,28 @@ def main():
         d = (piv["gap24"] - piv["nogap"]).unstack(0)
         short = d.loc[[0.0, 6.0, 12.0, 18.0]]
         allw = (tot["gap24"] - tot["nogap"]).to_dict()
-        tf0 = piv.loc[("tsfm3", 0.0), "gap24"]
+        first = g[g["lead"] <= 24]
+        day1 = (first["crps"] * first["n"]).groupby([first["model"], first["variant"]]).sum() / \
+            first["n"].groupby([first["model"], first["variant"]]).sum()
         M("GapSentence",
-          "A control run tests whether this comes from the latest observations: when the context ends 24\\,h "
-          "before the issue time, the CRPS at 0--18\\,h rises by only "
+          "A control run tests how much of this comes from the latest observations: when the context ends 24\\,h "
+          "before the issue time, the CRPS at 0--18\\,h rises by "
           f"{f(short['tsfm3'].min(), 2)}--{f(short['tsfm3'].max(), 2)}\\,K for TimesFM-3 and "
           f"{f(short['chronos2'].min(), 2)}--{f(short['chronos2'].max(), 2)}\\,K for Chronos-2 "
-          f"(overall by {f(allw['tsfm3'], 3)} and {f(allw['chronos2'], 3)}\\,K; TimesFM-3 at 0\\,h "
-          f"{f(tf0, 3)}\\,K), so most of the short-lead skill comes from the 40-day context and the covariate rather "
-          "than from the last day of observations.")
+          f"(overall by {f(allw['tsfm3'], 3)} and {f(allw['chronos2'], 3)}\\,K). Most of the improvement over the raw "
+          "ensemble therefore comes from the 40-day context and the covariate, but without the last day of "
+          f"observations TimesFM-3 reaches {f(day1['tsfm3', 'gap24'], 3)}\\,K over 0--24\\,h and is no longer better than "
+          "local lead-specific EMOS.")
         M("GapDiscussion",
-          "and a control run with the last 24\\,h of observations withheld shows that this advantage rests mostly on "
-          "the 40-day context and the covariate, not on the most recent observations.")
+          "although a control run with the last 24\\,h of observations withheld shows that the advantage over local "
+          "lead-specific EMOS depends on the most recent observations.")
     if (RES / "lead_matched_summary.parquet").exists():
         M("PerleadChronosResults",
           "Chronos-2 is much worse in this design (\\PerleadChronosForty{} and \\PerleadChronosOneSixty{}\\,K with 40 "
           "and 160 days). Checks of the input alignment found no error; on short daily series Chronos-2 uses the "
-          "covariate only weakly, and even an oracle covariate equal to the observation does not bring its error "
-          "close to zero with 40 days of context, so this reflects a limitation of the model on short series rather "
-          "than of the design.")
+          "covariate only weakly, and even an oracle covariate equal to the observation leaves a CRPS of "
+          "\\PerleadOracleForty{} and \\PerleadOracleOneSixty{}\\,K, so this points to a limitation of the model on short "
+          "series rather than of the design.")
 
     def sc(model, c, col="crps"):
         h = refs[(refs["model"] == model) & (refs["context_steps"] == c) & (refs["eval_set"] == "matched")]
@@ -515,6 +518,35 @@ def main():
         M(f"PerleadSixhChronos{wk[w]}", f(sub.loc["chronos2_ctx160_6h", "crps"], 3))
         M(f"PerleadN{wk[w]}", f"{int(sub['n'].iloc[0]):,}")
         M(f"PerleadCoverage{wk[w]}", f"{100 * float(sub['coverage_of_common'].iloc[0]):.0f}")
+
+    # oracle covariate (daily series) and the significance tests quoted in the text
+    orc = load("lead_matched_summary").drop_duplicates("run").set_index("run")
+    for w in (40, 160):
+        M(f"PerleadOracle{wk[w]}", f(orc.loc[f"chronos2_perlead_oracle_w{w}", "crps"], 3))
+    sig = load("significance_tests")
+    roll40 = "rolling_emos_local_adaptive_w40"
+
+    def test(family, a, b, col="dm_pvalue", **where):
+        h = sig[(sig["family"] == family) & (sig["method_a"] == a) & (sig["method_b"] == b)]
+        for k, v in where.items():
+            h = h[h[k] == v]
+        assert len(h) == 1, (family, a, b, where)
+        return float(h[col].iloc[0])
+
+    for ref_, rk in [("tsfm3", "Tsfm"), ("chronos2", "Chronos")]:
+        M(f"DmDrn{rk}", p_text(test("overall", "drn", ref_)))
+        M(f"DmShortEmosLocalLead{rk}", p_text(test("lead_0_24", "emos_local_leadspec", ref_)))
+        M(f"DmShortRollAdaptForty{rk}", p_text(test("lead_0_24", roll40, ref_)))
+        for m, mk in [("emos_local_leadspec", "EmosLocalLead"), (roll40, "RollAdaptForty")]:
+            h = sig[(sig["family"] == "lead") & (sig["method_a"] == m) & (sig["method_b"] == ref_)]
+            better = h[(h["mean_diff"] > 0) & (h["p_holm"] < 0.05)]["step_hours"].astype(int).tolist()
+            M(f"LeadsSig{rk}Beats{mk}", ", ".join(map(str, better)) or "none")
+    M("CrpsShortDrn", f(test("lead_0_24", "drn", "tsfm3", "crps_a"), 3))
+    M("DmRollAdaptFortyArchiveLocalLead", p_text(test("between", roll40, "emos_local_leadspec")))
+    M("DmDrnEmosLocal", p_text(test("between", "drn", "emos_local")))
+    for w, name in [(5, "Five"), (7, "Seven")]:
+        M(f"DmRollAdapt{name}LosoLead", p_text(test("vs_loso", "rolling_emos_local_adaptive_w%d" % w,
+                                                    "emos_loso_leadspec", window_days=w)))
 
     # calibration and rank histograms
     lam = load("lambda_curve")

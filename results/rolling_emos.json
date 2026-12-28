@@ -25,8 +25,18 @@
     "verified_pairs_only": true
   },
   "config_hash": "6fd0c997d9d2d36c",
-  "git_sha": "cb1da9f0f02b4c885841fde130c791da7128ccf9",
+  "git_sha": "f0e02ec28023c68f4963dfafb8f21bfa89b82ae4",
   "git_dirty": null,
-  "source_tree_sha256": "798d56902cd7bd77d0a6615e61d030a8d658a1f99fb0b76e4aa9654898160f4a",
-  "written_at": "2026-10-09T21:03:50.028016+00:00"
+  "source_tree_sha256": "74e2ad312101cae3c5005c20fa65eb5f87bace4dbe68dbc247158a080f0a2ec4",
+  "packages": {
+    "python": "3.11.16",
+    "numpy": "2.4.6",
+    "pandas": "3.0.5",
+    "scipy": "1.17.1",
+    "xarray": "2026.7.0",
+    "pyarrow": "25.0.1",
+    "torch": "2.5.1+cu121",
+    "timesfm": "3.0.1"
+  },
+  "written_at": "2026-12-27T21:53:28.477321+00:00"
 }
