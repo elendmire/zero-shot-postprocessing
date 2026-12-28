@@ -4,7 +4,7 @@ This repository contains the Python code that reproduces the tables and figures 
 
 > Avcı, Ö. F. and Tan, E.: Zero-shot time series foundation models for
 > statistical postprocessing of weather forecasts: how much training data do
-> they replace?, submitted to *Adv. Stat. Clim. Meteorol. Oceanogr.*, 2026.
+> they replace?, manuscript in preparation, 2026.
 
 The aggregate result files behind every table and figure are included, so the
 tables and figures can be regenerated without the raw data or a GPU.
@@ -119,8 +119,7 @@ data/raw/germany_forecasts_observations_t2m.nc
 
 ## Citation
 Avcı, Ö. F. and Tan, E.: Zero-shot time series foundation models for statistical
-postprocessing of weather forecasts: how much training data do they replace?, submitted to
-*Adv. Stat. Clim. Meteorol. Oceanogr.*, 2026.
+postprocessing of weather forecasts: how much training data do they replace?, manuscript in preparation, 2026.
 
 Code archive: Zenodo, https://doi.org/10.5281/zenodo.22662543 (all versions).
 Changes between versions are listed in `CHANGELOG.md`.
